@@ -6,9 +6,13 @@
 
 - **라이브 데모**: https://ai-saengwhal-beopjeong.vercel.app
 
-| 추리 단계 | 법정 진행 | 판결 영수증 |
-|---|---|---|
-| ![추리 단계 화면](docs/screenshots/deduction.png) | ![법정 화면](docs/screenshots/court.png) | ![판결 영수증 화면](docs/screenshots/verdict.png) |
+| 추리 단계 | 법정 진행 |
+|---|---|
+| ![추리 단계 화면](docs/screenshots/deduction.png) | ![법정 화면](docs/screenshots/court.png) |
+
+| 이의 있음! 연출 | 판결 영수증 |
+|---|---|
+| ![이의 있음! 화면](docs/screenshots/objection.png) | ![판결 영수증 화면](docs/screenshots/verdict.png) |
 
 ## 주요 기능
 
