@@ -95,6 +95,7 @@
           </div>
         </div>
         ${c.note ? `<p class="notice">${esc(c.note)}</p>` : ''}
+        <div id="voice-help"></div>
 
         <section id="notes-panel" class="notes-panel" hidden aria-label="메모">
           <div class="notes-head">
@@ -196,6 +197,20 @@
     const answerInput = $('#answer-input');
     const endBox = $('#end');
     const stageEl = $('#stage');
+
+    // 대사 음성 안내: 앱 안 브라우저이거나 음성이 실제로 안 나오면 '다른 브라우저로 열기' 안내
+    const voiceHelpEl = $('#voice-help');
+    const bh = window.browserHelp;
+    const showVoiceHelp = (reason) => {
+      if (bh && voiceHelpEl && sfx.isOn('voice')) voiceHelpEl.innerHTML = bh.noticeHtml(reason);
+    };
+    if (bh?.inApp) showVoiceHelp('inapp');
+    else if (!sfx.voiceSupported) showVoiceHelp('broken');
+    const onVoice = (e) => {
+      if (e.detail?.ok) voiceHelpEl.innerHTML = ''; // 목소리가 실제로 나오면 안내를 지운다
+      else showVoiceHelp('broken');
+    };
+    window.addEventListener('sfx:voice', onVoice);
 
     // ---------- 공통 표시 ----------
     function clearTyping() {
@@ -675,6 +690,7 @@
       timers.forEach((t) => clearTimeout(t));
       clearTimeout(notesTimer);
       document.removeEventListener('keydown', onKey);
+      window.removeEventListener('sfx:voice', onVoice);
       sfx.bgm.stop();
       sfx.stopSpeak();
     };

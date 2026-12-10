@@ -373,14 +373,39 @@
         duck(false);
       };
       u.onend = done;
-      u.onerror = done;
+      u.onerror = (e) => {
+        done();
+        // 끊어서 생긴 오류가 아니라면 이 브라우저는 음성을 못 내는 것
+        if (e && e.error && !/interrupted|canceled/.test(e.error)) reportVoice(false);
+      };
+      u.onstart = () => reportVoice(true);
       current = u;
       // 방금 끊었다면 아주 잠깐 쉬고 읽는다
       if (busy) setTimeout(() => { if (current === u) synth.speak(u); }, 60);
       else synth.speak(u);
+      // 4초가 지나도 읽기 시작을 안 하면 음성이 막힌 브라우저로 본다 (앱 안 브라우저 등)
+      setTimeout(() => {
+        if (current === u && !voiceWorks && !synth.speaking) reportVoice(false);
+      }, 4000);
     } catch {
       speaking = false;
+      reportVoice(false);
     }
+  }
+
+  // 음성이 실제로 나오는지 화면에 알린다 (court.js 가 'sfx:voice' 이벤트로 안내 문구를 띄움)
+  let voiceWorks = false;
+  let voiceBroken = false;
+  function reportVoice(ok) {
+    if (ok) {
+      if (voiceWorks) return; // 처음 한 번만 알린다
+      voiceWorks = true;
+      voiceBroken = false;
+    } else {
+      if (voiceWorks || voiceBroken) return;
+      voiceBroken = true;
+    }
+    window.dispatchEvent(new CustomEvent('sfx:voice', { detail: { ok } }));
   }
 
   function stopSpeak() {
@@ -435,7 +460,8 @@
     stopSpeak,
     isOn,
     toggleCh,
-    voiceSupported: Boolean(synth),
+    voiceSupported: Boolean(synth) && typeof window.SpeechSynthesisUtterance === 'function',
+    voiceBroken: () => voiceBroken,
     // 예전 코드 호환 (효과음만)
     isMuted: () => !prefs.sfx,
     toggle: () => !toggleCh('sfx'),

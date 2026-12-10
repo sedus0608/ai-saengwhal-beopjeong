@@ -63,6 +63,7 @@
 
       <section id="intake" class="section intake-section" aria-labelledby="intake-title">
         <article class="card intake">
+          ${window.browserHelp?.inApp ? window.browserHelp.noticeHtml('inapp') : ''}
           <h2 id="intake-title">사연을 적어 주세요.</h2>
           <p class="muted">5자 이상 1000자 이하로 입력하면 재판이 시작됩니다.</p>
           <form id="intake-form" novalidate>
