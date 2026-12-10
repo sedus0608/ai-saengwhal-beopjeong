@@ -330,7 +330,11 @@
   function speak(text, role = 'judge') {
     if (!prefs.voice || !synth || !text) return;
     try {
-      synth.cancel();
+      // 읽고 있는 게 있을 때만 끊는다 (Chrome 은 끊자마자 읽기 시작하면 가끔 소리를 삼킨다)
+      const busy = synth.speaking || synth.pending;
+      if (busy) synth.cancel();
+      // Chrome 은 음성 합성이 '일시정지' 상태로 멈춰 있을 때가 있어서 풀어 준다
+      if (synth.paused) synth.resume();
       const cfg = ROLE_VOICE[role] || ROLE_VOICE.judge;
       const pick = voiceFor(role);
       const u = new SpeechSynthesisUtterance(text);
@@ -349,7 +353,9 @@
       u.onend = done;
       u.onerror = done;
       current = u;
-      synth.speak(u);
+      // 방금 끊었다면 아주 잠깐 쉬고 읽는다
+      if (busy) setTimeout(() => { if (current === u) synth.speak(u); }, 60);
+      else synth.speak(u);
     } catch {
       speaking = false;
     }
