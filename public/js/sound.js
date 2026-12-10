@@ -308,8 +308,30 @@
   }
   if (synth) {
     loadVoices();
-    synth.addEventListener?.('voiceschanged', loadVoices);
+    if (synth.addEventListener) synth.addEventListener('voiceschanged', loadVoices);
+    else synth.onvoiceschanged = loadVoices;
   }
+
+  // 폰 브라우저(특히 아이폰)는 사용자가 화면을 터치하는 순간에 한 번 말을 시켜야
+  // 그 뒤로 음성을 내 준다. 첫 터치 때 소리 없는 짧은 문장을 읽혀서 음성을 '풀어' 둔다.
+  let speechUnlocked = false;
+  function unlockSpeech() {
+    if (speechUnlocked || !synth) return;
+    speechUnlocked = true;
+    try {
+      if (synth.paused) synth.resume();
+      const u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      u.lang = 'ko-KR';
+      synth.speak(u);
+    } catch {
+      /* 풀기 실패는 무시 */
+    }
+    loadVoices(); // 폰은 이때쯤 음성 목록이 준비되는 경우가 많다
+  }
+  ['touchend', 'pointerdown', 'click', 'keydown'].forEach((type) => {
+    window.addEventListener(type, unlockSpeech, { capture: true, passive: true });
+  });
 
   function voiceFor(role) {
     if (!koVoices.length) loadVoices();
@@ -380,6 +402,8 @@
       else haltBgm();
     }
     if (ch === 'voice' && !prefs.voice) stopSpeak();
+    // 켜는 순간(터치 중)에 바로 한마디 해서, 폰에서도 음성이 나오는지 바로 확인할 수 있게
+    if (ch === 'voice' && prefs.voice) speak('음성을 켰습니다.', 'judge');
     return prefs[ch];
   }
 
