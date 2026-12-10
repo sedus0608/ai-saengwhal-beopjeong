@@ -1,0 +1,18 @@
+# 비밀 설정 (API 키) - 절대 올리지 않는다
+.env
+.env.*
+!.env.example
+
+# 설치 파일
+node_modules/
+
+# 예전 버전이 내 컴퓨터에 남긴 재판 기록 (지금은 브라우저에 저장)
+data/
+
+# Vercel CLI 설정
+.vercel
+
+# 기타
+*.log
+.DS_Store
+Thumbs.db

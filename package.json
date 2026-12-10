@@ -1,0 +1,19 @@
+{
+  "name": "ai-saengwhal-beopjeong",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI 생활법정 - 사소한 다툼을 AI가 재판 형식으로 판단하는 웹사이트",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check lib/ai.js && node --check lib/api.js && node --check lib/ratelimit.js && node --check api/index.js",
+    "test": "node scripts/smoke-test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.19.0"
+  }
+}
