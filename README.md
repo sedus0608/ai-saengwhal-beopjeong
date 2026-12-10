@@ -1,69 +1,46 @@
-# ⚖ AI 생활법정
+# AI 생활법정
 
-> 누가 잘못했는지 AI가 재판해 드립니다.
+친구·연인·룸메와의 사소한 다툼을 적으면 AI 판사·검사·변호사가 등장하는 픽셀 게임풍 법정이 열리고, 원고 심문·이의 제기·증거 제시를 거쳐 과실 비율·판결 이유·형벌이 담긴 판결 영수증을 발급하는 웹 서비스입니다. Claude API로 재판 대본과 판결을 생성하고 AI 코딩 에이전트와 협업해 구현·배포했습니다.
 
-친구, 연인, 룸메와의 사소한 다툼을 적으면 AI가 **판사·검사·변호사**가 나오는 재판을 열고,
-**과실 비율**, **판결 이유**, **형벌**이 담긴 **판결 영수증**을 발급하는 픽셀 게임풍 웹사이트입니다.
+![AI 생활법정 대표 화면](docs/screenshots/home.png)
 
-🔗 **사이트 바로가기**: https://ai-saengwhal-beopjeong.vercel.app
+- **라이브 데모**: https://ai-saengwhal-beopjeong.vercel.app
 
-| 사연 접수 | 법정 |
-|---|---|
-| ![사연 접수 화면](docs/screenshots/home.png) | ![법정 화면](docs/screenshots/court.png) |
+| 추리 단계 | 법정 진행 | 판결 영수증 |
+|---|---|---|
+| ![추리 단계 화면](docs/screenshots/deduction.png) | ![법정 화면](docs/screenshots/court.png) | ![판결 영수증 화면](docs/screenshots/verdict.png) |
 
-| 추리 단계 | 판결 영수증 |
-|---|---|
-| ![추리 단계 화면](docs/screenshots/deduction.png) | ![판결 영수증 화면](docs/screenshots/verdict.png) |
+## 주요 기능
 
----
+- **사연 접수 및 AI 재판 대본 생성**: 5~1,000자의 일상 다툼 사연을 입력하면 판사(진행·판결), 검사(원고 편), 변호사(피고 편)가 공방을 벌이는 대본과 심문 질문(1~3개)을 생성합니다.
+- **추리 및 증거 제시**: 재판 전 내가 찾은 증거와 결정적 추리를 직접 작성하고, 변호사 주장 타이밍에 맞춰 **증거 제시**, **이의 있음!**, **이의 없이 넘기기**를 선택할 수 있습니다.
+- **원고 심문과 사실 바로잡기**: 재판 중 판사·변호사의 질문에 원고가 답변하면, 대본보다 원고의 답변과 바로잡힌 사실을 우선 반영해 최종 판결을 내립니다.
+- **판결 영수증 및 이미지 저장**: 과실 비율 막대, 판결 이유, 형벌, 심문·이의·증거 기록이 담긴 영수증을 발급하며 `html2canvas`로 PNG 이미지 저장 및 공유가 가능합니다.
+- **픽셀 UI와 칩튠 사운드**: 갈무리(Galmuri) 폰트와 직접 제작한 16×24 도트 캐릭터(SVG), 상황별 Web Audio API 칩튠 배경음악·효과음, 역할별 Web Speech API 대사 읽기(TTS)를 제공합니다.
+- **브라우저 기록 보관**: 서버에 개인 사연을 저장하지 않고 브라우저 `localStorage`에만 최근 판결 기록(최대 30건, 화면 목록 20건)을 보관합니다.
 
-## 1. 기획 배경
+## 에이전트 구성
 
-- "치킨 마지막 조각 누가 먹었냐", "읽씹 3시간이 잘못이냐" 같은 일상 분쟁은 누구나 겪지만, 판단해 줄 제3자가 없습니다.
-- 친구에게 물어보면 결국 내 편만 들어주거나 귀찮아합니다.
-- 진지한 재판 형식으로 사소한 다툼을 판단해 주면, 웃으면서 갈등을 마무리할 수 있습니다.
+- **사용한 모델과 도구**:
+  - **AI 모델**: Claude API (`@anthropic-ai/sdk`, 기본 `claude-haiku-5-5`, Gemini API `gemini-2.5-flash` 대체 지원, 키 미설정 또는 한도 초과 시 오프라인 샘플 자동 폴백)
+  - **런타임·프론트엔드**: Node.js, Vercel Serverless Functions, Vanilla HTML/CSS/JS, html2canvas, Web Audio API, Web Speech API
+  - **개발 협업**: AI 코딩 에이전트와 함께 기획·UI 설계·API 검증·브라우저 E2E 테스트·Vercel 배포까지 단계별로 진행
+- **동작 흐름**:
+  1. **사연 입력 → 대본 생성 (`POST /api/script`)**: 사연 문맥(생략된 주어 해석, 사실 날조 방지 등) 규칙을 포함한 프롬프트로 JSON 대본을 생성하고 서버에서 스키마·길이 검증을 수행합니다(형식 오류 시 1회 자동 재시도).
+  2. **사용자 상호작용 (추리·심문·이의·증거)**: 원고가 증거·추리를 작성하고 재판 중 심문 답변과 이의/증거 제시를 수행합니다.
+  3. **최종 판결 생성 (`POST /api/verdict`)**: 원고 답변·제출 증거·이의 기록을 대본보다 우선순위로 반영해 과실 비율, 판결 이유, 형벌 JSON을 생성하고 영수증으로 렌더링합니다.
 
-## 2. 주요 기능
+## 기획 배경과 알아 둘 점
 
-| 기능 | 설명 |
-|---|---|
-| 📝 사연 접수 | 다툼 사연을 5~1000자로 적습니다. 예시 사연 버튼도 있습니다. |
-| 🔍 추리 단계 | 재판 전에 내가 찾은 증거를 적고, 어떤 증거가 결정적인지 추리를 적습니다. 정답·오답 없이 판결에 참작됩니다. |
-| 🧑‍⚖️ AI 재판 | 판사·검사·변호사 대사가 한 줄씩 타이핑되며 나옵니다. 검사는 원고(나) 편, 변호사는 피고 편입니다. |
-| ❓ 원고 심문 | 판사나 변호사가 재판 중에 나에게 질문합니다(1~3개). 답변은 판결에 반영되고, 사건 내용을 바로잡을 수도 있습니다. |
-| ❗ 이의 있음! | 변호사 주장에 이의를 제기할 수 있습니다. 화면 흔들림과 효과음 연출이 나옵니다. |
-| 📎 증거 제시 | 변호사 주장에 내가 적은 증거를 내밉니다. |
-| ⏭ 이의 없이 넘기기 | 변호사 주장을 그냥 넘어갑니다. |
-| 🧾 판결 영수증 | 과실 비율 막대, 판결 이유, 형벌, 심문·이의·증거 기록이 담긴 영수증입니다. **이미지(PNG)로 저장**해 단톡방에 공유할 수 있습니다. |
-| 📚 판결 기록 | 이 브라우저에서 연 최근 재판 20건을 다시 볼 수 있습니다. |
-| 🔊 소리 | 칩튠 배경음악(상황에 따라 3단계로 바뀜), 효과음, 역할별 목소리로 대사 읽기(TTS). 음악·음성·효과음을 각각 켜고 끌 수 있고 음성 속도(1·1.5·2배)도 바꿀 수 있습니다. |
-| 📝 메모 | 재판 중 자유롭게 메모할 수 있습니다. |
+- "치킨 마지막 조각 누가 먹었냐", "읽씹 3시간이 잘못이냐" 같은 사소한 갈등을 진지한 법정 게임 형식으로 풀고 웃으며 마무리할 수 있도록 기획했습니다.
+- **기록 저장 방식**: 판결 기록은 재판을 연 브라우저(`localStorage`)에만 저장되므로 다른 기기 공유 시에는 영수증의 **이미지로 저장** 기능을 이용하세요.
+- **AI 사용 제한**: 공개 배포 환경에서는 IP 기준 하루 AI 사용 횟수 제한(`DAILY_AI_LIMIT`, 기본 5회)이 적용되며, 초과 시 오프라인 샘플 모드로 동작합니다.
+- **앱 내 브라우저 음성 안내**: 카카오톡·네이버 앱 등 인앱 브라우저는 Web Speech API 음성을 지원하지 않는 경우가 있어, 감지 시 크롬 등 외부 브라우저로 열기 안내를 제공합니다.
+- 본 서비스의 판결은 재미를 위한 AI 연출이며 **실제 법적 효력이 없습니다.**
 
-## 3. 사용 흐름
+## 실행 방법
 
-1. 사연 입력 → **재판 열기**
-2. 추리 단계: 찾은 증거 적기 → 결정적 증거 추리 적기 → **재판 시작**
-3. 재판 진행: 대사창을 클릭하거나 `Enter` (타이핑 건너뛰기 `Esc`)
-   - 질문이 나오면 답변하기
-   - 변호사 주장에는 **증거 제시 / 이의 있음! / 이의 없이 넘기기** 중 선택
-4. **판결 받기** → 판결 영수증 확인 → **이미지로 저장**해서 공유
-
-## 4. 기술 구성
-
-| 구분 | 사용한 것 |
-|---|---|
-| 화면 | HTML, CSS, JavaScript (빌드 과정 없음) |
-| 디자인 | 픽셀 스타일. 글꼴 [갈무리(Galmuri)](https://github.com/quiple/galmuri), 캐릭터는 문자 격자로 직접 찍은 도트(SVG) |
-| 서버 | Node.js 내장 `http` (내 컴퓨터) / Vercel 서버리스 함수 (배포) |
-| AI | Claude API (`@anthropic-ai/sdk`, 기본 모델 Claude Haiku 5.5). Gemini API 도 쓸 수 있음 |
-| 이미지 저장 | html2canvas |
-| 소리 | Web Audio API (음악·효과음 직접 합성), Web Speech API (대사 읽기) |
-| 기록 저장 | 브라우저 localStorage (서버에는 아무것도 저장하지 않음) |
-| 배포 | GitHub + Vercel |
-
-## 5. 내 컴퓨터에서 실행하기
-
-필요한 것: **Node.js 18 이상**
+필요 환경: **Node.js 18 이상**
 
 ```bash
 git clone https://github.com/sedus0608/ai-saengwhal-beopjeong.git
@@ -72,12 +49,11 @@ npm install
 npm start
 ```
 
-브라우저에서 http://localhost:3000 을 엽니다.
+브라우저에서 `http://localhost:3000` 을 엽니다.
 
-### AI 연결 (선택)
+### AI 연결 설정 (선택)
 
-키가 없어도 **오프라인 샘플**(미리 준비한 문장 조합)로 전체 흐름을 체험할 수 있습니다.
-AI 로 재판하려면 `.env.example` 을 복사해 `.env` 파일을 만들고 값을 채운 뒤 서버를 다시 켭니다.
+API 키 없이도 오프라인 샘플로 전체 흐름을 체험할 수 있습니다. AI 모드를 사용하려면 `.env.example`을 `.env`로 복사해 키를 입력합니다.
 
 ```bash
 cp .env.example .env      # Windows PowerShell: Copy-Item .env.example .env
@@ -85,96 +61,50 @@ cp .env.example .env      # Windows PowerShell: Copy-Item .env.example .env
 
 | 환경변수 | 설명 |
 |---|---|
-| `ANTHROPIC_API_KEY` | Claude API 키 (`sk-ant-...`, [platform.claude.com](https://platform.claude.com)에서 발급) |
-| `ANTHROPIC_BASE_URL` | (중계 서버를 쓸 때) 중계 서버 주소 |
-| `ANTHROPIC_AUTH_TOKEN` | (중계 서버를 쓸 때) 중계 서버 키. `ANTHROPIC_API_KEY` 대신 사용 |
-| `CLAUDE_API_MODEL` | Claude 모델. 기본 `claude-haiku-5-5` (`claude-sonnet-5-5`, `claude-opus-5-5` 도 가능) |
-| `CLAUDE_API_EFFORT` | 생각하는 정도 `low`·`medium`·`high`. 기본 `low` |
-| `GEMINI_API_KEY` | Claude 키가 없을 때 쓰는 Gemini 키 |
-| `DAILY_AI_LIMIT` | 한 사람(IP)이 하루에 AI 로 열 수 있는 재판 수. 비우면 배포에서 5, 내 컴퓨터에서 제한 없음 |
+| `ANTHROPIC_API_KEY` | Claude API 키 (`sk-ant-...`) |
+| `ANTHROPIC_BASE_URL` | 중계 서버 사용 시 베이스 URL |
+| `ANTHROPIC_AUTH_TOKEN` | 중계 서버 인증 토큰 (`ANTHROPIC_API_KEY` 대신 사용) |
+| `CLAUDE_API_MODEL` | Claude 모델 (기본 `claude-haiku-5-5`) |
+| `CLAUDE_API_EFFORT` | 추론 노력 수준 (`low` · `medium` · `high`, 기본 `low`) |
+| `GEMINI_API_KEY` | Claude 키가 없을 때 사용할 Gemini API 키 |
+| `DAILY_AI_LIMIT` | IP당 일일 AI 호출 제한 (배포 기본 5, 로컬 제한 없음) |
 
-> ⚠️ `.env` 에는 API 키가 들어 있으니 절대 공유하거나 GitHub 에 올리지 마세요. (`.gitignore` 에 등록되어 있습니다)
+> ⚠️ `.env` 파일은 `.gitignore`에 포함되어 있으며 절대 저장소에 커밋하지 마세요.
 
-서버를 켜면 터미널에 지금 쓰는 AI 가 표시됩니다.
+### Vercel 배포
 
-```
-AI 생활법정 실행 중: http://localhost:3000  [AI 모드: Claude (claude-haiku-5-5)]
-```
+`vercel.json`과 `api/index.js`가 포함되어 있어 GitHub 저장소를 Vercel에 Import하고 환경변수만 등록하면 바로 배포됩니다.
 
-## 6. Vercel 배포
+### API 요약
 
-이 저장소는 그대로 Vercel 에 배포할 수 있습니다 (`vercel.json` 설정 포함).
+| 메서드 | 경로 | 요청 본문 | 응답 |
+|---|---|---|---|
+| `POST` | `/api/script` | `{ story }` | `{ script, mode, note }` |
+| `POST` | `/api/verdict` | `{ story, script, answers, evidence }` | `{ verdict, mode, note }` |
 
-1. [vercel.com](https://vercel.com) → **Add New → Project** → 이 GitHub 저장소 **Import**
-2. **Environment Variables** 에 위 표의 키를 넣습니다 (예: `ANTHROPIC_API_KEY`, 또는 `ANTHROPIC_BASE_URL` + `ANTHROPIC_AUTH_TOKEN`)
-3. **Deploy**
-
-- 화면 파일은 `public/` 에서 그대로 제공되고, `/api/*` 요청은 `api/index.js` 함수가 처리합니다.
-- GitHub 에 push 하면 Vercel 이 자동으로 다시 배포합니다.
-
-## 7. 폴더 구조
+## 폴더 구조
 
 ```
 ai-saengwhal-beopjeong/
-├─ api/
-│  └─ index.js            # Vercel 서버리스 함수 (lib/api.js 연결)
+├─ api/index.js           # Vercel 서버리스 함수 (lib/api.js 연결)
 ├─ lib/
-│  ├─ api.js              # API 처리: POST /api/script, POST /api/verdict (입력 검증 포함)
-│  ├─ ai.js               # Claude·Gemini 호출, 프롬프트, 응답 검증, 오프라인 샘플 생성
-│  └─ ratelimit.js        # 하루 AI 사용 횟수 제한
-├─ public/                # 화면 (빌드 없이 그대로 제공)
+│  ├─ api.js              # API 처리 및 입력 검증
+│  ├─ ai.js               # Claude·Gemini 호출, 프롬프트, 응답 검증, 오프라인 샘플
+│  └─ ratelimit.js        # 일일 AI 사용 횟수 제한
+├─ public/
 │  ├─ index.html
-│  ├─ css/style.css       # 픽셀 스타일 (색·크기는 맨 위 :root 변수)
-│  └─ js/
-│     ├─ api.js           # AI 요청 + 재판 기록을 브라우저(localStorage)에 저장
-│     ├─ app.js           # 화면 이동, 사연 접수, 판결 기록
-│     ├─ court.js         # 법정: 추리 단계, 대사, 심문, 이의, 증거 제시, 메모
-│     ├─ verdict.js       # 판결 영수증, 이미지 저장
-│     ├─ browser.js       # 앱 안 브라우저 감지, "다른 브라우저로 열기" 안내
-│     ├─ sprites.js       # 픽셀 캐릭터·로고
-│     └─ sound.js         # 배경음악·효과음 합성, 대사 음성(TTS)
-├─ scripts/smoke-test.js  # API 점검 (서버를 켠 뒤 npm test)
+│  ├─ css/style.css       # 픽셀 스타일 시트
+│  └─ js/                 # api.js, app.js, court.js, verdict.js, browser.js, sprites.js, sound.js
+├─ scripts/smoke-test.js  # API 스모크 테스트 (npm test)
 ├─ docs/screenshots/      # README 화면 캡처
-├─ server.js              # 내 컴퓨터용 서버 (npm start)
+├─ server.js              # 로컬 실행 서버 (npm start)
 ├─ vercel.json            # Vercel 배포 설정
-├─ .env.example           # 환경변수 예시
 └─ package.json
 ```
 
-## 8. API
-
-서버는 AI 가 필요한 두 가지 일만 하고, 아무것도 저장하지 않습니다.
-
-| 메서드 | 경로 | 보내는 값 | 받는 값 |
-|---|---|---|---|
-| POST | `/api/script` | `{ story }` | `{ script, mode, note }` 재판 대본 |
-| POST | `/api/verdict` | `{ story, script, answers, evidence }` | `{ verdict, mode, note }` 판결 |
-
-- `mode` 는 실제로 쓰인 방식(`claude` · `gemini` · `offline`)입니다.
-- AI 응답 형식이 잘못되면 한 번 더 요청하고, 그래도 실패하면 오프라인 샘플로 대신하며 화면에 이유를 표시합니다.
-- 브라우저가 보낸 대본·답변·증거는 서버에서 형식과 길이를 다시 검사합니다.
-
-## 9. 알아 둘 점
-
-- **판결 기록은 재판을 연 브라우저에만 저장됩니다.** 다른 기기나 다른 사람에게는 보이지 않으니, 공유하려면 판결 영수증을 이미지로 저장하세요.
-- **AI 사용 횟수 제한(하루 5번)은 대략적인 제한입니다.** Vercel 서버가 여러 개 뜨거나 다시 시작되면 횟수가 초기화될 수 있습니다.
-- 대사 음성은 브라우저에 설치된 한국어 음성을 씁니다. Edge 에서 가장 자연스럽고, 브라우저마다 목소리가 다를 수 있습니다.
-- **카카오톡·네이버 앱 같은 앱 안 브라우저는 대사 음성을 지원하지 않는 경우가 많습니다** (배경음악·효과음은 나옴). 이때 화면에 안내와 "크롬으로 열기" 버튼이 나옵니다. 크롬·삼성 인터넷·사파리에서는 음성이 나옵니다.
-- 판결은 재미를 위한 AI 연출이며 **실제 법적 효력이 없습니다.**
-
-## 10. 만든 방식: 에이전틱 AI 활용 개발
-
-- AI 코딩 에이전트(Claude Code)에게 기획, 설계, 코드 작성, 디버깅을 단계별로 맡기며 개발했습니다.
-- 나는 방향 결정, 요구사항 정의, 결과 검토를 맡고 AI 에이전트가 실제 구현을 수행했습니다.
-- 개발 중 결정한 것들 (예시)
-  - 디자인: 그라데이션·둥근 아이콘을 빼고 **픽셀 스타일**로 전면 교체
-  - 추리·증거 제시: 사연과 무관한 정답을 맞히는 방식이 불합리해서 **정답·오답을 없애고** 판결에 참작하는 방식으로 변경
-  - AI: 무거운 모델 대신 **가벼운 모델(Haiku)** 사용, 공개 배포에 맞춰 **하루 5번 사용 제한**
-  - AI 가 사연을 거꾸로 해석한 문제("친구가 남자친구가 별로라면서 계속 사겨")를 발견해 **사연 읽는 규칙**과 "원고의 답변이 대본보다 우선" 규칙을 프롬프트에 추가
-- 진행 기록은 [`PROGRESS.md`](PROGRESS.md) 에 있습니다.
-
-## 11. 사용한 자료와 라이선스
+## 사용한 자료와 라이선스
 
 - 글꼴: [갈무리(Galmuri)](https://github.com/quiple/galmuri) — SIL Open Font License 1.1
 - 이미지 저장: [html2canvas](https://html2canvas.hertzen.com/) — MIT License
-- 캐릭터·로고(도트), 배경음악·효과음(코드로 합성)은 이 프로젝트에서 직접 만들었습니다. 실제 게임의 캐릭터·음악·이미지는 사용하지 않았습니다.
+- 도트 캐릭터·로고·배경음악·효과음은 직접 제작했습니다.
+- 진행 기록: [`PROGRESS.md`](PROGRESS.md)
